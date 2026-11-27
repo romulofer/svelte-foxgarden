@@ -63,7 +63,7 @@ impl Extension for SvelteExtension {
 }
 
 /// A `<script>` is JavaScript, or TypeScript with `lang="ts"`; a `<style>` is
-/// CSS; the expression in `{...}` is JavaScript. The general pattern comes
+/// CSS, or SCSS with `lang="scss"`; the expression in `{...}` is JavaScript. The general pattern comes
 /// first because the last one to capture a range wins.
 const INJECTIONS: &str = r#"
 ((script_element (raw_text) @injection.content)
@@ -78,6 +78,13 @@ const INJECTIONS: &str = r#"
 
 ((style_element (raw_text) @injection.content)
  (#set! injection.language "css"))
+
+((style_element
+   (start_tag (attribute (attribute_name) @_name (quoted_attribute_value (attribute_value) @_value)))
+   (raw_text) @injection.content)
+ (#eq? @_name "lang")
+ (#eq? @_value "scss")
+ (#set! injection.language "scss"))
 
 ((expression (svelte_raw_text) @injection.content)
  (#set! injection.language "javascript"))
