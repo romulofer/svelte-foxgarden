@@ -9,7 +9,7 @@
 
 use fg_extension::{
     CURRENT_SCHEMA_VERSION, Capability, Contributions, Extension, ExtensionManifest, FileIcon, GrammarContribution, GrammarSource,
-    InjectionContribution, LanguageContribution, LanguageId, NodeKinds, ResolvedServerStart, ServerStartContext,
+    CommentTokens, InjectionContribution, LanguageContribution, LanguageId, NodeKinds, ResolvedServerStart, ServerStartContext,
 };
 
 mod server;
@@ -46,6 +46,9 @@ impl Extension for SvelteExtension {
                 display_name: "Svelte".to_string(),
                 file_extensions: vec!["svelte".to_string()],
                 filename_patterns: Vec::new(),
+                // The template is HTML; `<script>` and `<style>` lines get
+                // HTML's comment too, which Svelte accepts anywhere.
+                comments: CommentTokens::block("<!--", "-->"),
             }],
             grammars: vec![GrammarContribution {
                 language_id: SVELTE.to_string(),
