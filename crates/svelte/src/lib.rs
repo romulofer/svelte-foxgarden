@@ -2,7 +2,8 @@
 //!
 //! Contributes the `svelte` language (`.svelte`) with its tree-sitter grammar,
 //! a highlight query, node kinds for folding, a file icon, and the Svelte
-//! language server (found in the project's `node_modules` or on `PATH`).
+//! language server (found in the project's `node_modules`, on `PATH`, or in a
+//! Node version manager's or npm's global folder).
 //!
 //! A component embeds JavaScript or TypeScript in `<script>` and CSS in
 //! `<style>`, which are highlighted as the languages they are.
@@ -12,6 +13,7 @@ use fg_extension::{
     CommentTokens, InjectionContribution, LanguageContribution, LanguageId, NodeKinds, ResolvedServerStart, ServerStartContext,
 };
 
+mod node_global;
 mod server;
 
 /// Named the way the Language Server Protocol names it, since the id is also the

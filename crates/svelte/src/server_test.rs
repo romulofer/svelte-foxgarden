@@ -1,5 +1,11 @@
 use super::*;
 
+/// The server's resolution with no global Node folders, so a server installed
+/// on this machine does not change what the tests see.
+fn resolve(server_id: &str, context: &ServerStartContext) -> Option<ResolvedServerStart> {
+    resolve_in(server_id, context, &NodeEnv::default())
+}
+
 fn context(root: &Path, configured: &str) -> ServerStartContext {
     ServerStartContext {
         configured_binary: configured.to_string(),
@@ -44,4 +50,20 @@ fn a_path_configured_in_settings_wins() {
 fn another_extensions_server_is_not_answered() {
     let dir = tempfile::tempdir().unwrap();
     assert!(resolve("typescript-language-server", &context(dir.path(), "")).is_none());
+}
+
+#[test]
+fn a_server_installed_globally_under_nvm_runs_through_that_versions_node() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = tempfile::tempdir().unwrap();
+    let bin = home.path().join(".nvm/versions/node/v22.14.0/bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    std::fs::write(bin.join("node"), "").unwrap();
+    std::fs::write(bin.join("svelteserver"), "").unwrap();
+    let env = NodeEnv { home: Some(home.path().to_path_buf()), ..NodeEnv::default() };
+
+    let started = resolve_in(SVELTE_SERVER, &context(dir.path(), ""), &env).unwrap();
+
+    assert_eq!(started.binary, bin.join("node"));
+    assert_eq!(started.args, [bin.join("svelteserver").display().to_string(), "--stdio".to_string()]);
 }
