@@ -10,9 +10,10 @@
 
 use fg_extension::{
     CURRENT_SCHEMA_VERSION, Capability, Contributions, Extension, ExtensionManifest, FileIcon, GrammarContribution, GrammarSource,
-    CommentTokens, InjectionContribution, LanguageContribution, LanguageId, NodeKinds, ResolvedServerStart, ServerStartContext,
+    CommentTokens, CompletionSite, InjectionContribution, LanguageContribution, LanguageId, NodeKinds, ResolvedServerStart, ServerStartContext, TagClose,
 };
 
+mod markup;
 mod node_global;
 mod server;
 
@@ -39,6 +40,14 @@ impl Extension for SvelteExtension {
 
     fn resolve_server_start(&self, server_id: &str, context: &ServerStartContext) -> Option<Result<ResolvedServerStart, String>> {
         server::resolve(server_id, context).map(Ok)
+    }
+
+    fn completion_site(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<CompletionSite> {
+        (language_id == SVELTE).then(|| markup::completion_site(tree, source, byte)).flatten()
+    }
+
+    fn closing_tag(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<TagClose> {
+        (language_id == SVELTE).then(|| markup::closing_tag(tree, source, byte)).flatten()
     }
 
     fn contributions(&self) -> Contributions {

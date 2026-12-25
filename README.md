@@ -24,6 +24,14 @@ npm install --save-dev svelte-language-server typescript
 
 | Injections | `<script>` is JavaScript (TypeScript with `lang="ts"`), `<style>` is CSS and the expression in `{...}` is JavaScript, each highlighted as that language |
 
+## Typing a component
+
+Tags, attributes, their values and the names of blocks (`{#`, `{:`, `{@`) are
+listed from the first character by the language server; in a `class` it is the
+file's own names, dashes included. Typing `<Card>` writes `</Card>` after the
+caret, `</` completes the innermost open tag, and `{/` the innermost open block
+(`{/if}`). Those three need no server.
+
 ## Not here yet
 
 `lang="scss"` and other preprocessors are highlighted as CSS. Also missing: a
