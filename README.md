@@ -15,7 +15,7 @@ This checkout must sit beside `foxgarden`.
 | Language | `svelte` (`.svelte`) |
 | Grammar | [`tree-sitter-svelte-ng`](https://crates.io/crates/tree-sitter-svelte-ng); highlights are HTML's query followed by Svelte's (blocks and their keywords) |
 | Folding | Elements, `<script>` / `<style>`, and `{#if}` / `{#each}` / `{#await}` / `{#key}` / `{#snippet}` blocks |
-| Language server | `svelte-language-server` (`svelteserver --stdio`), not bundled: found in the project's `node_modules/.bin`, then on `PATH`; a path set in Settings ▸ Language Servers… wins |
+| Language server | `svelte-language-server` (`svelteserver --stdio`), not bundled: found in the project's `node_modules/.bin`, else installed in Settings ▸ Language Servers… (npm, every package pinned by hash), else on `PATH`; a path set there wins |
 | Formatting | The language server's, or the project's Prettier with `prettier-plugin-svelte` (`ts-foxgarden`) |
 
 ```bash

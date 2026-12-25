@@ -15,12 +15,11 @@ fn context(root: &Path, configured: &str) -> ServerStartContext {
 }
 
 #[test]
-fn the_server_serves_svelte_over_stdio_and_is_not_installed_for_the_user() {
+fn the_server_serves_svelte_over_stdio() {
     let server = contribution();
     assert_eq!(server.language_ids, ["svelte"]);
     assert_eq!(server.binary_name, "svelteserver");
     assert_eq!(server.args, ["--stdio"]);
-    assert!(server.install.is_none());
 }
 
 #[test]
@@ -66,4 +65,20 @@ fn a_server_installed_globally_under_nvm_runs_through_that_versions_node() {
 
     assert_eq!(started.binary, bin.join("node"));
     assert_eq!(started.args, [bin.join("svelteserver").display().to_string(), "--stdio".to_string()]);
+}
+
+/// The copy installed in Settings goes after the project's own; it is a script,
+/// so it is started through Node.
+#[test]
+fn an_installed_copy_goes_before_the_path_and_after_the_projects() {
+    let dir = tempfile::tempdir().unwrap();
+    let context = ServerStartContext { installed_launcher: Some(PathBuf::from("/cache/server.js")), ..context(dir.path(), "") };
+    let started = resolve(SVELTE_SERVER, &context).unwrap();
+    assert_eq!(started.binary, PathBuf::from("node"));
+    assert_eq!(started.args, ["/cache/server.js", "--stdio"]);
+
+    let own = dir.path().join("node_modules/.bin/svelteserver");
+    std::fs::create_dir_all(own.parent().unwrap()).unwrap();
+    std::fs::write(&own, "").unwrap();
+    assert_eq!(resolve(SVELTE_SERVER, &context).unwrap().binary, own);
 }

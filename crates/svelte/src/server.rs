@@ -2,20 +2,47 @@
 //! `svelteserver`).
 //!
 //! Not bundled: it is an npm package the user installs, in the project
-//! (`npm install --save-dev svelte-language-server typescript`) or globally.
-//! It is found in the project's `node_modules/.bin` first, then on `PATH`, then
-//! in a Node version manager's or npm's global folder (`node_global`), and a
+//! (`npm install --save-dev svelte-language-server typescript`), in Settings >
+//! Language Servers… (`npm_install`) or globally. It is found in the project's
+//! `node_modules/.bin` first, then where Settings installed it, then on `PATH`,
+//! then in a Node version manager's or npm's global folder (`node_global`), and a
 //! path configured in Settings wins over all of them.
 
 use std::path::{Path, PathBuf};
 
-use fg_extension::{LanguageServerContribution, ResolvedServerStart, ServerStartContext};
+use fg_extension::{
+    InstallMethod, LanguageServerContribution, LatestVersionSource, ResolvedServerStart, ServerInstall, ServerStartContext,
+};
 
 use crate::SVELTE;
 use crate::node_global::{self, NodeEnv};
+use crate::npm_install;
 
 pub const SVELTE_SERVER: &str = "svelte-language-server";
 const PROGRAM: &str = "svelteserver";
+
+/// The server, with a Svelte and a TypeScript for the projects that have none of
+/// their own.
+fn install() -> ServerInstall {
+    ServerInstall {
+        version: "0.19.3".to_string(),
+        method: InstallMethod::Packages {
+            name: SVELTE_SERVER.to_string(),
+            files: npm_install::files(include_str!("servers/svelte/package.json"), include_str!("servers/svelte/package-lock.json")),
+        },
+        launcher: ["node_modules", SVELTE_SERVER, "bin", "server.js"].map(str::to_string).to_vec(),
+        github_repo: "sveltejs/language-tools".to_string(),
+        latest_version_source: LatestVersionSource::Npm(SVELTE_SERVER.to_string()),
+        note: "Installs the server with npm (58 MB on disk), each package checked against a pinned checksum. \
+               Needs Node.js 18 or newer. A project's own server goes before it."
+            .to_string(),
+    }
+}
+
+/// Whether the Node here runs the server.
+pub(crate) fn check_prerequisites() -> Result<(), String> {
+    npm_install::check_node(SVELTE_SERVER, (18, 0, 0), &NodeEnv::current())
+}
 
 pub(crate) fn contribution() -> LanguageServerContribution {
     LanguageServerContribution {
@@ -25,7 +52,7 @@ pub(crate) fn contribution() -> LanguageServerContribution {
         binary_name: PROGRAM.to_string(),
         args: vec!["--stdio".to_string()],
         initialization_options: None,
-        install: None,
+        install: Some(install()),
         virtual_documents: None,
         host_runtime: None,
     }
@@ -55,6 +82,9 @@ fn resolve_in(server_id: &str, context: &ServerStartContext, env: &NodeEnv) -> O
         PathBuf::from(configured)
     } else if let Some(installed) = context.project_root.as_deref().and_then(|root| project_program(root, PROGRAM)) {
         installed
+    } else if let Some(installed) = &context.installed_launcher {
+        args.insert(0, installed.display().to_string());
+        npm_install::node(env)
     } else if let Some(global) = node_global::find(PROGRAM, env) {
         args.splice(0..0, global.leading_args);
         global.binary

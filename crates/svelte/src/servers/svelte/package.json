@@ -1,0 +1,6 @@
+{
+  "name": "foxgarden-svelte-server",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "svelte": "5.63.0", "svelte-language-server": "0.19.3", "typescript": "6.0.3" }
+}

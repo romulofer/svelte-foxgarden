@@ -31,7 +31,7 @@ fn svelte_files_are_the_svelte_language_with_an_icon() {
 
 #[test]
 fn starting_the_server_needs_the_process_capability() {
-    assert_eq!(SvelteExtension.capabilities(), [Capability::ProcessExec]);
+    assert_eq!(SvelteExtension.capabilities(), [Capability::ProcessExec, Capability::DownloadFile]);
 }
 
 #[test]

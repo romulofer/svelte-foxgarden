@@ -11,6 +11,7 @@
 use std::path::Path;
 
 use fg_extension::{
+    CommandSpec,
     CURRENT_SCHEMA_VERSION, Capability, Contributions, Extension, ExtensionManifest, FileIcon, GrammarContribution, GrammarSource,
     CommentTokens, CompletionSite, InjectionContribution, LanguageContribution, LanguageId, ModulePathTargets, NodeKinds, ResolvedServerStart, ServerStartContext, TagClose,
 };
@@ -18,7 +19,10 @@ use fg_extension::{
 mod kit;
 mod markup;
 mod node_global;
+mod npm_install;
 mod server;
+
+use node_global::NodeEnv;
 
 /// Named the way the Language Server Protocol names it, since the id is also the
 /// `languageId` a server is told a document has.
@@ -38,7 +42,15 @@ impl Extension for SvelteExtension {
 
     /// The language server is a program this extension starts.
     fn capabilities(&self) -> Vec<Capability> {
-        vec![Capability::ProcessExec]
+        vec![Capability::ProcessExec, Capability::DownloadFile]
+    }
+
+    fn check_server_prerequisites(&self, _server_id: &str) -> Result<(), String> {
+        server::check_prerequisites()
+    }
+
+    fn server_install_commands(&self, _server_id: &str, folder: &Path) -> Result<Vec<CommandSpec>, String> {
+        Ok(vec![npm_install::command(folder, &NodeEnv::current())])
     }
 
     fn resolve_server_start(&self, server_id: &str, context: &ServerStartContext) -> Option<Result<ResolvedServerStart, String>> {
