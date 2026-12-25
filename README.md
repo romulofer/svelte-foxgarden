@@ -30,7 +30,8 @@ Tags, attributes, their values and the names of blocks (`{#`, `{:`, `{@`) are
 listed from the first character by the language server; in a `class` it is the
 file's own names, dashes included. Typing `<Card>` writes `</Card>` after the
 caret, `</` completes the innermost open tag, and `{/` the innermost open block
-(`{/if}`). Those three need no server.
+(`{/if}`). Those three need no server, nor do the quotes an attribute's `=` writes and
+Emmet abbreviations (`ul>li.item*3` and `Tab`).
 
 ## SvelteKit
 

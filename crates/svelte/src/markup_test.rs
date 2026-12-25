@@ -133,3 +133,43 @@ fn a_blocks_end_being_typed_is_named_after_the_innermost_open_block() {
         assert_eq!(closed(marked), None, "{marked}");
     }
 }
+
+#[test]
+fn an_abbreviation_is_expanded_in_markup_alone() {
+    let expanded = |marked: &str| {
+        let (mut source, byte, tree) = parsed(marked);
+        let found = abbreviation(&tree, &source, byte)?;
+        source.replace_range(found.start..byte, &found.text);
+        Some(source)
+    };
+    for (marked, expected) in [
+        ("<script>\nimport Card from './Card.svelte';\n</script>\n\nCard.b|\n", "<script>\nimport Card from './Card.svelte';\n</script>\n\n<Card class=\"b\">${cursor}</Card>\n"),
+        ("{#if a}\n  p{b}|\n{/if}", "{#if a}\n  <p>b</p>${cursor}\n{/if}"),
+        ("<ul>\n  .a|\n</ul>", "<ul>\n  <li class=\"a\">${cursor}</li>\n</ul>"),
+    ] {
+        assert_eq!(expanded(marked).as_deref(), Some(expected), "{marked}");
+    }
+    for marked in ["<script>\na.b|\n</script>", "<style>\na.b|\n</style>", "<p>{\na.b|}</p>", "<p\n title|>"] {
+        assert_eq!(expanded(marked), None, "{marked}");
+    }
+}
+
+#[test]
+fn names_entities_and_quotes_are_told() {
+    let names = |marked: &str| {
+        let (source, byte, tree) = parsed(marked);
+        Some(markup_names(&tree, &source, byte)?.names.into_iter().map(|name| name.label).collect::<Vec<_>>())
+    };
+    assert!(names("<a |>").unwrap().iter().any(|name| name == "href"));
+    assert!(names("<p>a &nb|</p>").unwrap().iter().any(|name| name == "&nbsp;"));
+    assert_eq!(names("<p>{a &b|}</p>"), None);
+    assert_eq!(site_at("<p>{a &b|}</p>"), None);
+    assert_eq!(site_at("<p>a &nb|</p>"), Some(("&nb".to_string(), true)));
+
+    let quotes = |marked: &str| {
+        let (source, byte, tree) = parsed(marked);
+        attribute_quotes(&tree, &source, byte).is_some()
+    };
+    assert!(quotes("<a class=|>") && quotes("<input bind:value=|>"));
+    assert!(!quotes("<p>{a=|}</p>") && !quotes("<script>a=|</script>") && !quotes("<p on={() => a=|}>"));
+}

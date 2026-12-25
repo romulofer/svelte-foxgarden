@@ -10,7 +10,9 @@
 
 use std::path::Path;
 
+use fg_extension::emmet::Abbreviation;
 use fg_extension::{
+    AttributeQuotes, MarkupNames,
     CommandSpec,
     CURRENT_SCHEMA_VERSION, Capability, Contributions, Extension, ExtensionManifest, FileIcon, GrammarContribution, GrammarSource,
     CommentTokens, CompletionSite, InjectionContribution, LanguageContribution, LanguageId, ModulePathTargets, NodeKinds, ResolvedServerStart, ServerStartContext, TagClose,
@@ -69,6 +71,18 @@ impl Extension for SvelteExtension {
 
     fn completion_site(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<CompletionSite> {
         (language_id == SVELTE).then(|| markup::completion_site(tree, source, byte)).flatten()
+    }
+
+    fn markup_names(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<MarkupNames> {
+        (language_id == SVELTE).then(|| markup::markup_names(tree, source, byte)).flatten()
+    }
+
+    fn abbreviation(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<Abbreviation> {
+        (language_id == SVELTE).then(|| markup::abbreviation(tree, source, byte)).flatten()
+    }
+
+    fn attribute_quotes(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<AttributeQuotes> {
+        (language_id == SVELTE).then(|| markup::attribute_quotes(tree, source, byte)).flatten()
     }
 
     fn closing_tag(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<TagClose> {

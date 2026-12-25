@@ -2,7 +2,11 @@
 //! value or a block is being typed, names spelled with `-` in its styles, and
 //! what a just-typed `>`, `</` or `{/` calls for.
 
-use fg_extension::{CompletionSite, TagBraces, TagClose, TagKinds, TagPartKind, Walk, end_typed, tag_part_at, walk_tree};
+use fg_extension::emmet::{Abbreviation, MarkupStyle};
+use fg_extension::{
+    AttributeQuotes, CompletionSite, MarkupNames, TagBraces, TagClose, TagKinds, TagPart, TagPartKind, Walk, abbreviation_at,
+    end_typed, entity_names, entity_start, html_names, is_in_tag, names_of_part, tag_part_at, walk_tree,
+};
 use tree_sitter::{Node, Tree};
 
 const TAGS: TagKinds = TagKinds {
@@ -10,9 +14,7 @@ const TAGS: TagKinds = TagKinds {
     // The second is one that closes nothing: the parser takes it so where an
     // end tag before it is missing.
     end: &["end_tag", "erroneous_end_tag"],
-    void_elements: &[
-        "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
-    ],
+    void_elements: html_names::VOID_TAGS,
     // `<Link>` is a component, `<link>` is not.
     ignores_case: false,
     has_fragments: false,
@@ -40,7 +42,9 @@ pub(crate) fn completion_site(tree: &Tree, source: &str, byte: usize) -> Option<
     if let Some(word_start) = block_name(before) {
         return Some(CompletionSite { word_start, server_only: true });
     }
-    let part = tag_part_at(before, TagBraces::CodeInQuotes, |at| text_around(tree, at + 1).is_none())?;
+    let Some(part) = part_at(tree, before) else {
+        return entity_at(tree, before).map(|word_start| CompletionSite { word_start, server_only: true });
+    };
     let server_only = match part.kind {
         TagPartKind::TagName | TagPartKind::Attribute => true,
         // The values the server knows, asked for at the quote. It knows none
@@ -49,6 +53,45 @@ pub(crate) fn completion_site(tree: &Tree, source: &str, byte: usize) -> Option<
         TagPartKind::BareValue => return None,
     };
     Some(CompletionSite { word_start: part.start, server_only })
+}
+
+fn part_at(tree: &Tree, before: &str) -> Option<TagPart> {
+    tag_part_at(before, TagBraces::CodeInQuotes, |at| text_around(tree, at + 1).is_none())
+}
+
+fn is_tag_open(tree: &Tree, before: &str) -> bool {
+    is_in_tag(before, TagBraces::CodeInQuotes, |at| text_around(tree, at + 1).is_none())
+}
+
+/// Where the entity being typed in an element's text starts.
+fn entity_at(tree: &Tree, before: &str) -> Option<usize> {
+    let start = entity_start(before)?;
+    (text_around(tree, start + 1).is_none() && !is_tag_open(tree, before)).then_some(start)
+}
+
+pub(crate) fn markup_names(tree: &Tree, source: &str, byte: usize) -> Option<MarkupNames> {
+    let before = source.get(..byte)?;
+    if text_around(tree, byte).is_some() {
+        return None;
+    }
+    let names = match part_at(tree, before) {
+        Some(part) => names_of_part(before, part, MarkupStyle::Svelte),
+        None => entity_at(tree, before).map(|_| entity_names())?,
+    };
+    Some(MarkupNames { names, beside_server: false })
+}
+
+pub(crate) fn abbreviation(tree: &Tree, source: &str, byte: usize) -> Option<Abbreviation> {
+    abbreviation_at(source, byte, MarkupStyle::Svelte, |start| {
+        let is_markup = text_around(tree, start + 1).is_none() && !is_tag_open(tree, &source[..start]);
+        is_markup.then(|| TAGS.innermost_open(tree, source, start).map(|(name, _)| name))
+    })
+}
+
+pub(crate) fn attribute_quotes(tree: &Tree, source: &str, byte: usize) -> Option<AttributeQuotes> {
+    let before = source.get(..byte)?.strip_suffix('=')?;
+    let part = part_at(tree, before)?;
+    (part.kind == TagPartKind::Attribute && part.start < before.len()).then_some(AttributeQuotes { or_braces: true })
 }
 
 pub(crate) fn closing_tag(tree: &Tree, source: &str, byte: usize) -> Option<TagClose> {
