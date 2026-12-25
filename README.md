@@ -32,6 +32,13 @@ file's own names, dashes included. Typing `<Card>` writes `</Card>` after the
 caret, `</` completes the innermost open tag, and `{/` the innermost open block
 (`{/if}`). Those three need no server.
 
+## SvelteKit
+
+An import's path is completed with the modules the installed SvelteKit declares
+(`$app/state`, `$env/static/private`), in any script of the project, with a
+route's `./$types`, and with `$lib` before `svelte-kit sync` has written the
+configuration that names it.
+
 ## Not here yet
 
 `lang="scss"` and other preprocessors are highlighted as CSS. Also missing: a

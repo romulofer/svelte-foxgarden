@@ -8,11 +8,14 @@
 //! A component embeds JavaScript or TypeScript in `<script>` and CSS in
 //! `<style>`, which are highlighted as the languages they are.
 
+use std::path::Path;
+
 use fg_extension::{
     CURRENT_SCHEMA_VERSION, Capability, Contributions, Extension, ExtensionManifest, FileIcon, GrammarContribution, GrammarSource,
-    CommentTokens, CompletionSite, InjectionContribution, LanguageContribution, LanguageId, NodeKinds, ResolvedServerStart, ServerStartContext, TagClose,
+    CommentTokens, CompletionSite, InjectionContribution, LanguageContribution, LanguageId, ModulePathTargets, NodeKinds, ResolvedServerStart, ServerStartContext, TagClose,
 };
 
+mod kit;
 mod markup;
 mod node_global;
 mod server;
@@ -40,6 +43,16 @@ impl Extension for SvelteExtension {
 
     fn resolve_server_start(&self, server_id: &str, context: &ServerStartContext) -> Option<Result<ResolvedServerStart, String>> {
         server::resolve(server_id, context).map(Ok)
+    }
+
+    /// Scripts are the web extension's; SvelteKit's modules are named here, for
+    /// a component's as for any other.
+    fn module_path_targets(&self, language_id: &str, file: &Path, typed: &str) -> ModulePathTargets {
+        if ["javascript", "typescript", "typescriptreact"].contains(&language_id) {
+            kit::targets(file, typed)
+        } else {
+            ModulePathTargets::default()
+        }
     }
 
     fn completion_site(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<CompletionSite> {
