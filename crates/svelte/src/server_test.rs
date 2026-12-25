@@ -82,3 +82,24 @@ fn an_installed_copy_goes_before_the_path_and_after_the_projects() {
     std::fs::write(&own, "").unwrap();
     assert_eq!(resolve(SVELTE_SERVER, &context).unwrap().binary, own);
 }
+
+#[test]
+fn a_module_with_packages_of_its_own_is_served_from_them() {
+    let dir = tempfile::tempdir().unwrap();
+    let web = dir.path().join("web");
+    let program = |root: &Path| {
+        let file = root.join("node_modules").join(".bin").join(if cfg!(windows) { "svelteserver.cmd" } else { "svelteserver" });
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, "").unwrap();
+        file
+    };
+    let of_project = program(dir.path());
+    let started = |web: &Path| {
+        let context = ServerStartContext { server_root: Some(web.to_path_buf()), ..context(dir.path(), "") };
+        resolve(SVELTE_SERVER, &context).unwrap().binary
+    };
+    std::fs::create_dir_all(&web).unwrap();
+    assert_eq!(started(&web), of_project);
+    let own = program(&web);
+    assert_eq!(started(&web), own);
+}

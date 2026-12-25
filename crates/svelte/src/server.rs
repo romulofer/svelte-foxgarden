@@ -72,6 +72,13 @@ pub(crate) fn resolve(server_id: &str, context: &ServerStartContext) -> Option<R
 }
 
 /// `resolve`, with the environment the global folders are searched in.
+/// Where the project's packages are: in the folder the server is started on, if
+/// it has any, else in the project's.
+fn modules_root(context: &ServerStartContext) -> Option<&Path> {
+    let own = context.server_root.as_deref().filter(|root| root.join("node_modules").is_dir());
+    own.or(context.project_root.as_deref())
+}
+
 fn resolve_in(server_id: &str, context: &ServerStartContext, env: &NodeEnv) -> Option<ResolvedServerStart> {
     if server_id != SVELTE_SERVER {
         return None;
@@ -80,7 +87,7 @@ fn resolve_in(server_id: &str, context: &ServerStartContext, env: &NodeEnv) -> O
     let mut args = contribution().args;
     let binary = if !configured.is_empty() {
         PathBuf::from(configured)
-    } else if let Some(installed) = context.project_root.as_deref().and_then(|root| project_program(root, PROGRAM)) {
+    } else if let Some(installed) = modules_root(context).and_then(|root| project_program(root, PROGRAM)) {
         installed
     } else if let Some(installed) = &context.installed_launcher {
         args.insert(0, installed.display().to_string());
