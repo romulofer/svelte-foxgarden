@@ -98,7 +98,7 @@ fn resolve_in(server_id: &str, context: &ServerStartContext, env: &NodeEnv) -> O
     } else {
         PathBuf::from(PROGRAM)
     };
-    Some(ResolvedServerStart { binary, args, initialization_options: None, restart_key: String::new() })
+    Some(ResolvedServerStart { binary, args, env: Vec::new(), initialization_options: None, restart_key: String::new() })
 }
 
 #[cfg(test)]

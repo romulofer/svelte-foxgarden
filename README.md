@@ -22,7 +22,7 @@ This checkout must sit beside `foxgarden`.
 npm install --save-dev svelte-language-server typescript
 ```
 
-| Injections | `<script>` is JavaScript (TypeScript with `lang="ts"`), `<style>` is CSS and the expression in `{...}` is JavaScript, each highlighted as that language |
+| Injections | `<script>` is JavaScript (TypeScript with `lang="ts"`), `<style>` is CSS (SCSS or Less with `lang`) and the expression in `{...}` is JavaScript, each highlighted as that language |
 
 ## Typing a component
 
@@ -40,10 +40,10 @@ An import's path is completed with the modules the installed SvelteKit declares
 route's `./$types`, and with `$lib` before `svelte-kit sync` has written the
 configuration that names it.
 
-## Not here yet
+## New files
 
-`lang="scss"` and other preprocessors are highlighted as CSS. Also missing: a
-component scaffold and an installer for the server.
+A new `.svelte` starts as a component, and as a page or a layout where SvelteKit's routes
+expect one. The template of a new Svelte project is `ts-foxgarden`'s.
 
 ## Development
 

@@ -18,6 +18,7 @@ use fg_extension::{
     CommentTokens, CompletionSite, InjectionContribution, LanguageContribution, LanguageId, ModulePathTargets, NodeKinds, ResolvedServerStart, ServerStartContext, TagClose,
 };
 
+mod components;
 mod kit;
 mod markup;
 mod node_global;
@@ -69,6 +70,10 @@ impl Extension for SvelteExtension {
         }
     }
 
+    fn new_file_template(&self, _language_id: &str, project_root: &Path, file: &Path) -> Option<String> {
+        components::template(project_root, file)
+    }
+
     fn completion_site(&self, language_id: &str, tree: &tree_sitter::Tree, source: &str, byte: usize) -> Option<CompletionSite> {
         (language_id == SVELTE).then(|| markup::completion_site(tree, source, byte)).flatten()
     }
@@ -116,7 +121,7 @@ impl Extension for SvelteExtension {
 }
 
 /// A `<script>` is JavaScript, or TypeScript with `lang="ts"`; a `<style>` is
-/// CSS, or SCSS with `lang="scss"`; the expression in `{...}` is JavaScript. The general pattern comes
+/// CSS (PostCSS too), or SCSS or Less with a `lang` that says so; the expression in `{...}` is JavaScript. The general pattern comes
 /// first because the last one to capture a range wins.
 const INJECTIONS: &str = r#"
 ((script_element (raw_text) @injection.content)
@@ -138,6 +143,13 @@ const INJECTIONS: &str = r#"
  (#eq? @_name "lang")
  (#eq? @_value "scss")
  (#set! injection.language "scss"))
+
+((style_element
+   (start_tag (attribute (attribute_name) @_name (quoted_attribute_value (attribute_value) @_value)))
+   (raw_text) @injection.content)
+ (#eq? @_name "lang")
+ (#eq? @_value "less")
+ (#set! injection.language "less"))
 
 ((expression (svelte_raw_text) @injection.content)
  (#set! injection.language "javascript"))
