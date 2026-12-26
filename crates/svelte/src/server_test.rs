@@ -55,7 +55,7 @@ fn another_extensions_server_is_not_answered() {
 fn a_server_installed_globally_under_nvm_runs_through_that_versions_node() {
     let dir = tempfile::tempdir().unwrap();
     let home = tempfile::tempdir().unwrap();
-    let bin = home.path().join(".nvm/versions/node/v22.14.0/bin");
+    let bin: PathBuf = home.path().join(".nvm/versions/node/v22.14.0/bin").components().collect();
     std::fs::create_dir_all(&bin).unwrap();
     std::fs::write(bin.join("node"), "").unwrap();
     std::fs::write(bin.join("svelteserver"), "").unwrap();
